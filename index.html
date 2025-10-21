@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore Cleveland's Future: A Land Use Story</title>
+    <!-- Tailwind CSS for modern, utility-first styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts for a clean, modern typeface -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for a minimal, modern aesthetic */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* A light slate gray background */
+        }
+        /* Custom focus ring for better accessibility */
+        select:focus, input:focus, button:focus {
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+            --tw-ring-color: #3b82f6; /* A pleasant blue focus ring */
+            box-shadow: 0 0 0 2px var(--tw-ring-color);
+        }
+    </style>
+</head>
+<body class="text-slate-700 antialiased">
+
+    <!-- Main Application Container -->
+    <div class="container max-w-4xl mx-auto p-4 sm:p-6 md:p-8 space-y-8">
+
+        <!-- Header Section -->
+        <header class="text-center">
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-800">Explore Cleveland's Future</h1>
+            <p class="mt-2 text-lg text-slate-500">A Land Use Story for Your Neighborhood</p>
+        </header>
+
+        <!-- Neighborhood Selector -->
+        <div id="controls" class="bg-white p-6 rounded-xl shadow-sm">
+            <label for="neighborhoodSelect" class="block text-sm font-medium text-slate-600 mb-2">Select a Neighborhood</label>
+            <select id="neighborhoodSelect" class="w-full p-3 border border-slate-300 rounded-lg bg-slate-50 transition ease-in-out duration-150 focus:border-blue-500">
+                <option value="">-- Choose a neighborhood to begin --</option>
+            </select>
+        </div>
+
+        <!-- Initial Placeholder Message -->
+        <div id="placeholder" class="text-center py-12 text-slate-500">
+            <p>Select a neighborhood above to see its story and run a simulation.</p>
+        </div>
+
+        <!-- Main Content Area (Hidden by default) -->
+        <div id="content" class="hidden space-y-8">
+
+            <!-- Narrative Section -->
+            <section id="narrative" class="bg-slate-800 text-white p-6 sm:p-8 rounded-xl shadow-lg" role="region" aria-labelledby="narrativeTitle">
+                <h3 id="narrativeTitle" class="text-2xl font-bold mb-4"></h3>
+                <div id="narrativeContent" class="space-y-3 text-slate-300"></div>
+            </section>
+
+            <!-- Scenario Input Section -->
+            <section id="scenario" class="bg-white p-6 sm:p-8 rounded-xl shadow-sm space-y-6" role="region" aria-labelledby="scenarioTitle">
+                <h3 id="scenarioTitle" class="text-2xl font-bold text-slate-800 text-center">🔮 Design Your Future Scenarios</h3>
+                
+                <!-- Input Group: Population Growth -->
+                <div class="input-group bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <p class="font-medium mb-2">1. Population Growth</p>
+                    <p class="text-sm text-slate-600 mb-3">Imagine the population of <span id="neighborhoodName" class="font-semibold"></span> grows by:</p>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="min_growth_pct" value="5" min="0" max="100" step="1" class="w-20 p-2 border border-slate-300 rounded-md">
+                            <span>% (min)</span>
+                        </div>
+                        <span class="hidden sm:block text-slate-400">&mdash;</span>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="max_growth_pct" value="15" min="0" max="100" step="1" class="w-20 p-2 border border-slate-300 rounded-md">
+                            <span>% (max)</span>
+                        </div>
+                    </div>
+                    <div id="populationContext" class="mt-3 text-xs text-slate-500 bg-slate-100 p-2 rounded">
+                        <strong>💡 Historical Context (2018-2023):</strong> 
+                        Some neighborhoods saw significant change during this period.
+                    </div>
+                    <div id="growthError" class="text-red-500 text-sm mt-2" role="alert"></div>
+                </div>
+
+                <!-- Input Group: People Per Household -->
+                <div class="input-group bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <p class="font-medium mb-2">2. People Per Household</p>
+                     <p class="text-sm text-slate-600 mb-3">New residents will form households of:</p>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="min_household_size" value="1.8" min="1" max="6" step="0.1" class="w-20 p-2 border border-slate-300 rounded-md">
+                            <span>people (min)</span>
+                        </div>
+                        <span class="hidden sm:block text-slate-400">&mdash;</span>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="max_household_size" value="2.4" min="1" max="6" step="0.1" class="w-20 p-2 border border-slate-300 rounded-md">
+                            <span>people (max)</span>
+                        </div>
+                    </div>
+                     <div class="mt-3 text-xs text-slate-500 bg-slate-100 p-2 rounded">
+                        <strong>💡 Citywide Context:</strong> 
+                        According to the U.S. Census, Cleveland has an average of <a href="https://data.census.gov/profile/Cleveland_city,_Ohio?g=160XX00US3916000" target="_blank" class="text-blue-600 hover:underline">2.17 people per household</a>. This varies significantly by neighborhood.
+                    </div>
+                     <div id="householdError" class="text-red-500 text-sm mt-2" role="alert"></div>
+                </div>
+
+                <!-- Input Group: Household Density -->
+                <div class="input-group bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <p class="font-medium mb-2">3. Average Household Density</p>
+                    <p class="text-sm text-slate-600 mb-3">New households will be built at a density of:</p>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="min_units_per_acre" value="4" min="1" max="100" step="1" class="w-20 p-2 border border-slate-300 rounded-md">
+                            <span>households/acre (min)</span>
+                        </div>
+                        <span class="hidden sm:block text-slate-400">&mdash;</span>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="max_units_per_acre" value="12" min="1" max="100" step="1" class="w-20 p-2 border border-slate-300 rounded-md">
+                            <span>households/acre (max)</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-xs text-slate-500 bg-slate-100 p-3 rounded space-y-1">
+                        <div>💡 <strong>The median parcel size in Cleveland is 0.1 acres.</strong> 
+                            <span id="peoplePerParcel">—</span>
+                        </div>
+                    </div>
+                    <div id="densityError" class="text-red-500 text-sm mt-2" role="alert"></div>
+                </div>
+
+                <!-- Simulation Button -->
+                <button id="simulateButton" class="w-full bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-200 disabled:bg-slate-300 disabled:cursor-not-allowed">
+                    Run Simulation
+                </button>
+            </section>
+
+            <!-- Results Section (Hidden by default) -->
+            <section id="results" class="hidden bg-white p-6 sm:p-8 rounded-xl shadow-sm space-y-8" role="region" aria-labelledby="resultsTitle">
+                <h3 id="resultsTitle" class="text-2xl font-bold text-slate-800 text-center">📊 Simulation Results</h3>
+                
+                <!-- Summary Card -->
+                <div class="bg-slate-800 text-white p-6 sm:p-8 rounded-xl shadow-lg">
+                    <h4 class="text-2xl font-bold mb-4">Key Findings</h4>
+                    <div id="bigPictureText" class="space-y-3 text-slate-300"></div>
+                </div>
+
+                <!-- Chart Container -->
+                <div class="chart-container pt-6" role="img" aria-label="Histogram of simulation results">
+                    <p class="text-center text-slate-600 mb-4">The chart below visualizes 10,000 possible futures. Red bars show scenarios that would exceed the neighborhood's available vacant land.</p>
+                    <canvas id="histogramChart"></canvas>
+                </div>
+
+                <!-- Example Scenario -->
+                <div id="exampleScenario" class="bg-slate-800 text-white p-6 rounded-xl">
+                    <h4 class="text-lg font-bold mb-3">🎬 One Possible Future</h4>
+                    <div id="exampleContent" class="text-slate-300"></div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+                    <button id="runAgainButton" class="w-full sm:w-auto bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-200">Run Again</button>
+                    <button id="resetButton" class="w-full sm:w-auto bg-slate-200 text-slate-700 font-semibold py-3 px-6 rounded-lg hover:bg-slate-300 transition duration-200">Start Over</button>
+                    <button id="exportButton" class="w-full sm:w-auto bg-slate-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-slate-700 transition duration-200">Export Results</button>
+                </div>
+            </section>
+
+            <!-- Tree Planting Section -->
+            <section id="treePlanting" class="hidden bg-emerald-50 p-6 sm:p-8 rounded-xl shadow-sm space-y-6" role="region" aria-labelledby="treePlantingTitle">
+                <h3 id="treePlantingTitle" class="text-2xl font-bold text-emerald-800 text-center">🌳 What Could We Do With This Vacant Land?</h3>
+                
+                <div class="bg-white p-6 rounded-lg border border-emerald-200">
+                    <h4 class="font-bold text-lg text-emerald-800 mb-4">Tree Planting Potential</h4>
+                    
+                    <div class="space-y-4">
+                        <div class="input-group bg-emerald-50 p-4 rounded-lg border border-emerald-200">
+                            <p class="font-medium mb-2">Tree Density</p>
+                            <p class="text-sm text-emerald-700 mb-3">How many trees per acre would you like to grow?</p>
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                                <div class="flex items-center gap-2">
+                                    <input type="number" id="treesPerAcre" value="66" min="1" max="1000" step="1" class="w-24 p-2 border border-emerald-300 rounded-md">
+                                    <span>trees/acre</span>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-xs text-emerald-600 bg-emerald-50 p-2 rounded">
+                                <strong>💡 Context:</strong> The <a href="https://static1.squarespace.com/static/66d0b32e571e5f2b94766fd2/t/68404e5faa61f85ca524a600/1749044836121/CTP-2020-Tree-Canopy-Progress-Report.pdf" target="_blank" class="text-emerald-800 font-medium hover:underline">Cleveland Tree Plan (2020)</a> uses 66 trees per acre to model tree planting goals. 
+                                <span id="treeSpacing">—</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-emerald-100 p-4 rounded-lg">
+                            <h5 class="font-semibold text-emerald-800 mb-2">Tree Planting Results</h5>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center">
+                                <div class="bg-white p-4 rounded-md border border-emerald-200">
+                                    <div class="text-2xl font-bold text-emerald-600"><span id="totalTrees">—</span> trees</div>
+                                    <div class="text-sm text-emerald-600">Could grow on remaining vacant land</div>
+                                </div>
+                                <div class="bg-white p-4 rounded-md border border-emerald-200">
+                                    <div class="text-2xl font-bold text-emerald-600"><span id="treesPerPerson">—</span> trees</div>
+                                    <div class="text-sm text-emerald-600">Per new resident</div>
+                                </div>
+                            </div>
+                            <div class="mt-4 text-sm text-emerald-700">
+                                <p><strong>Calculation:</strong> Based on the 90th percentile scenario, <span id="remainingLandForTrees">—</span> acres of land would remain after development. At <span id="selectedTreeDensity">—</span> trees per acre, this could support <span id="totalTreesText">—</span> trees.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+             <!-- Data Source Section -->
+            <section id="dataSource" class="bg-white p-6 sm:p-8 rounded-xl shadow-sm space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">About the Data</h3>
+                <div class="text-sm text-slate-600 space-y-2">
+                    <p>The population and vacant land data used in this tool is provided by the <a href="https://neocando.case.edu/" target="_blank" class="text-blue-600 hover:underline">Northeast Ohio Community and Neighborhood Data for Organizing (NEOCANDO)</a>.</p>
+                    <ul class="list-disc list-inside space-y-1 pl-2">
+                        <li><strong>Population Data:</strong> Compares the 2018 and 2023 American Community Survey (ACS) 5-Year Estimates.</li>
+                        <li><strong>Vacant Land Data:</strong> Reflects the count and acreage of vacant parcels identified in neighborhood surveys conducted in 2015 and 2023.</li>
+                    </ul>
+                </div>
+                 <button id="downloadDataButton" class="w-full sm:w-auto bg-green-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-green-700 transition duration-200 mt-4">Download Source Data (CSV)</button>
+            </section>
+
+            <!-- Realism Section -->
+            <section id="realismSection" class="bg-white p-6 sm:p-8 rounded-xl shadow-sm space-y-4">
+                <h3 class="text-xl font-bold text-slate-800">How Realistic Is This?</h3>
+                <div class="text-sm text-slate-600 space-y-4">
+                    <p>This simulation provides an optimistic picture. It's a useful tool for understanding potential land use, but it's important to consider the real-world assumptions we've made:</p>
+                    
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-lg">
+                        <h4 class="font-semibold text-amber-800">Assumption 1: New residents always live in new households.</h4>
+                        <p class="mt-1 text-amber-700">In this model, every new person requires new construction. In reality, people move into existing vacant housing. Between 2018 and 2023, population and vacant land changes didn't always correlate as expected. Of the 11 neighborhoods that grew, 6 of them also saw an increase in vacant land, suggesting growth was absorbed by existing housing stock.</p>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-lg">
+                        <h4 class="font-semibold text-amber-800">Assumption 2: No new vacant lots are created.</h4>
+                        <p class="mt-1 text-amber-700">The model assumes the current supply of vacant land is fixed. In reality, the housing stock continues to deteriorate, and demolitions add new parcels to the vacant land inventory over time. According to the 2023 Property Survey, <a href="https://data.clevelandohio.gov/apps/edc55e70b1d44fcd8878e7d341967c63/explore" target="_blank" class="text-amber-800 font-medium hover:underline">5.7% (9,215) of parcels city-wide had vacant structures on them</a>, with 52.5% (4,835) of those graded D or F, indicating a high likelihood of future demolition.</p>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-slate-700 mt-6 mb-2">Population vs. Vacant Parcel Changes (2018-2023)</h4>
+                        <div class="h-64 overflow-y-auto border rounded-lg">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-100 sticky top-0">
+                                    <tr>
+                                        <th class="p-2 font-semibold">Neighborhood</th>
+                                        <th class="p-2 font-semibold text-right">Parcel Change</th>
+                                        <th class="p-2 font-semibold text-right">Population Change</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="realismTableBody">
+                                    <!-- Rows will be injected by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-slate-400 pt-8 border-t mt-8">
+            <p>This tool is for exploratory purposes only. All calculations are based on user-defined scenarios and publicly available data.</p>
+        </footer>
+
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-white/80 backdrop-blur-sm flex-col items-center justify-center hidden z-50" role="status" aria-live="polite">
+        <div class="w-12 h-12 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"></div>
+        <p id="loadingText" class="mt-4 text-slate-600 font-medium">Running simulation...</p>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- DATA SOURCE (from source_data.csv) ---
+        const SOURCE_CSV_DATA = `Neighborhood,parcels_2015,acres_2015,parcels_2023,acres_2023,population_2023,population_2018
+Bellaire-Puritas,591,223,587,157,13696,14304
+Broadway-Slavic Village,2716,544,3593,497,20746,20867
+Brooklyn Centre,253,70,294,56,7924,9217
+Buckeye-Shaker Square,356,42,546,68,11598,11367
+Buckeye-Woodhill,1122,162,1338,166,5139,5950
+Central,1436,305,1331,240,12682,11533
+Clark-Fulton,614,70,628,81,7649,8009
+Collinwood-Nottingham,1158,291,1638,277,9623,11252
+Cudell,275,56,285,31,8926,9744
+Cuyahoga Valley,223,359,107,85,984,891
+Detroit Shoreway,687,91,558,63,10475,10763
+Downtown,148,94,60,20,13749,11916
+Edgewater,55,29,38,9,5601,7045
+Euclid-Green,261,100,389,160,5558,5305
+Fairfax,1632,246,1764,255,5382,4869
+Glenville,2743,318,4133,444,21781,23601
+Goodrich-Kirtland Pk,369,62,365,60,3878,4185
+Hopkins,268,144,274,209,521,226
+Hough,2248,282,2580,287,9551,10997
+Jefferson,249,44,275,36,16997,18447
+Kinsman,1525,354,1724,321,5697,6053
+Lee-Harvard,160,29,215,28,10201,10991
+Lee-Seville,616,101,771,111,4155,4029
+Mount Pleasant,1092,147,1941,250,13233,14560
+North Shore Collinwood,359,55,636,82,15989,15941
+Ohio City,542,60,351,46,8651,8512
+Old Brooklyn,489,348,489,167,31376,32999
+St.Clair-Superior,1298,168,1632,175,4400,5602
+Stockyards,660,125,731,106,9344,10346
+Tremont,758,124,488,77,7680,7688
+Union-Miles,1869,311,2684,388,13792,16795
+University,306,56,291,46,8338,7902
+West Boulevard,415,54,454,55,17367,20186`;
+        
+        const REALISM_DATA = [
+            { name: "Bellaire-Puritas", parcelChange: -4, popChange: -608 },
+            { name: "Broadway-Slavic Village", parcelChange: 877, popChange: -121 },
+            { name: "Brooklyn Centre", parcelChange: 41, popChange: -1293 },
+            { name: "Buckeye-Shaker Square", parcelChange: 190, popChange: 231 },
+            { name: "Buckeye-Woodhill", parcelChange: 216, popChange: -811 },
+            { name: "Central", parcelChange: -105, popChange: 1149 },
+            { name: "Clark-Fulton", parcelChange: 14, popChange: -360 },
+            { name: "Collinwood-Nottingham", parcelChange: 480, popChange: -1629 },
+            { name: "Cudell", parcelChange: 10, popChange: -818 },
+            { name: "Cuyahoga Valley", parcelChange: -116, popChange: 93 },
+            { name: "Detroit Shoreway", parcelChange: -129, popChange: -288 },
+            { name: "Downtown", parcelChange: -88, popChange: 1833 },
+            { name: "Edgewater", parcelChange: -17, popChange: -1444 },
+            { name: "Euclid-Green", parcelChange: 128, popChange: 253 },
+            { name: "Fairfax", parcelChange: 132, popChange: 513 },
+            { name: "Glenville", parcelChange: 1390, popChange: -1820 },
+            { name: "Goodrich-Kirtland Pk", parcelChange: -4, popChange: -307 },
+            { name: "Hopkins", parcelChange: 6, popChange: 295 },
+            { name: "Hough", parcelChange: 332, popChange: -1446 },
+            { name: "Jefferson", parcelChange: 26, popChange: -1450 },
+            { name: "Kinsman", parcelChange: 199, popChange: -356 },
+            { name: "Lee-Harvard", parcelChange: 55, popChange: -790 },
+            { name: "Lee-Seville", parcelChange: 155, popChange: 126 },
+            { name: "Mount Pleasant", parcelChange: 849, popChange: -1327 },
+            { name: "North Shore Collinwood", parcelChange: 277, popChange: 48 },
+            { name: "Ohio City", parcelChange: -191, popChange: 139 },
+            { name: "Old Brooklyn", parcelChange: 0, popChange: -1623 },
+            { name: "St.Clair-Superior", parcelChange: 334, popChange: -1202 },
+            { name: "Stockyards", parcelChange: 71, popChange: -1002 },
+            { name: "Tremont", parcelChange: -270, popChange: -8 },
+            { name: "Union-Miles", parcelChange: 815, popChange: -3003 },
+            { name: "University", parcelChange: -15, popChange: 436 },
+            { name: "West Boulevard", parcelChange: 39, popChange: -2819 },
+        ];
+
+        const NEIGHBORHOOD_DATA = SOURCE_CSV_DATA.split('\n').slice(1).map(row => {
+            const [
+                Neighborhood,
+                parcels_2015,
+                acres_2015,
+                parcels_2023,
+                acres_2023,
+                population_2023,
+                population_2018
+            ] = row.split(',');
+            return {
+                Neighborhood,
+                Population_2018: parseFloat(population_2018),
+                Population_2023: parseFloat(population_2023),
+                Vacant_Land_Acres_2023: parseFloat(acres_2023),
+            };
+        });
+
+        // --- STATE MANAGEMENT ---
+        const appState = {
+            selectedNeighborhood: null,
+            simulationResults: null,
+            chartInstance: null,
+        };
+
+        // --- DOM ELEMENTS ---
+        const DOMElements = {
+            select: document.getElementById('neighborhoodSelect'),
+            placeholder: document.getElementById('placeholder'),
+            content: document.getElementById('content'),
+            narrative: {
+                title: document.getElementById('narrativeTitle'),
+                content: document.getElementById('narrativeContent'),
+            },
+            scenario: {
+                section: document.getElementById('scenario'),
+                name: document.getElementById('neighborhoodName'),
+                inputs: {
+                    minGrowth: document.getElementById('min_growth_pct'),
+                    maxGrowth: document.getElementById('max_growth_pct'),
+                    minHousehold: document.getElementById('min_household_size'),
+                    maxHousehold: document.getElementById('max_household_size'),
+                    minDensity: document.getElementById('min_units_per_acre'),
+                    maxDensity: document.getElementById('max_units_per_acre'),
+                },
+                errors: {
+                    growth: document.getElementById('growthError'),
+                    household: document.getElementById('householdError'),
+                    density: document.getElementById('densityError'),
+                },
+                context: {
+                   population: document.getElementById('populationContext'),
+                }
+            },
+            results: {
+                section: document.getElementById('results'),
+                bigPicture: document.getElementById('bigPictureText'),
+                exampleContent: document.getElementById('exampleContent'),
+                chartCanvas: document.getElementById('histogramChart'),
+            },
+            buttons: {
+                simulate: document.getElementById('simulateButton'),
+                runAgain: document.getElementById('runAgainButton'),
+                reset: document.getElementById('resetButton'),
+                export: document.getElementById('exportButton'),
+                downloadData: document.getElementById('downloadDataButton'),
+            },
+            loading: {
+                overlay: document.getElementById('loadingOverlay'),
+                text: document.getElementById('loadingText'),
+            },
+            realismTableBody: document.getElementById('realismTableBody'),
+            treePlanting: {
+                section: document.getElementById('treePlanting'),
+                treesPerAcre: document.getElementById('treesPerAcre'),
+                treeSpacing: document.getElementById('treeSpacing'),
+                totalTrees: document.getElementById('totalTrees'),
+                treesPerPerson: document.getElementById('treesPerPerson'),
+                remainingLandForTrees: document.getElementById('remainingLandForTrees'),
+                selectedTreeDensity: document.getElementById('selectedTreeDensity'),
+                totalTreesText: document.getElementById('totalTreesText'),
+            },
+        };
+
+        // --- UTILITY FUNCTIONS ---
+        const formatNumber = (num) => num.toLocaleString(undefined, { maximumFractionDigits: 0 });
+        const getPercentageChange = (oldVal, newVal) => {
+            if (oldVal === 0) return 'N/A';
+            return ((newVal - oldVal) / oldVal * 100).toFixed(1);
+        }
+        const getRandomInRange = (min, max) => min + Math.random() * (max - min);
+
+        // --- DENSITY HELPER FUNCTIONS ---
+        const updateImpliedPeoplePerAcre = () => {
+            const peoplePerParcelEl = document.getElementById('peoplePerParcel');
+            if (!peoplePerParcelEl) return;
+            
+            const hhMin = parseFloat(DOMElements.scenario.inputs.minDensity.value);
+            const hhMax = parseFloat(DOMElements.scenario.inputs.maxDensity.value);
+            const pplMin = parseFloat(DOMElements.scenario.inputs.minHousehold.value);
+            const pplMax = parseFloat(DOMElements.scenario.inputs.maxHousehold.value);
+
+            if ([hhMin, hhMax, pplMin, pplMax].some(Number.isNaN) || hhMin >= hhMax || pplMin >= pplMax) {
+                peoplePerParcelEl.textContent = '—';
+                return;
+            }
+
+            // Calculate people per typical 0.1-acre parcel (min and max)
+            const pplPerAcreMin = hhMin * pplMin;
+            const pplPerAcreMax = hhMax * pplMax;
+            const peoplePerParcelMin = pplPerAcreMin * 0.1;
+            const peoplePerParcelMax = pplPerAcreMax * 0.1;
+            
+            peoplePerParcelEl.textContent = `Your density implies ${peoplePerParcelMin.toFixed(1)}–${peoplePerParcelMax.toFixed(1)} people per typical 0.1-acre parcel.`;
+        };
+
+        // --- TREE PLANTING FUNCTIONS ---
+        const updateTreeSpacing = () => {
+            const treesPerAcre = parseFloat(DOMElements.treePlanting.treesPerAcre.value);
+            if (isNaN(treesPerAcre) || treesPerAcre <= 0) {
+                DOMElements.treePlanting.treeSpacing.textContent = '—';
+                return;
+            }
+            
+            // Calculate spacing in feet (assuming square grid)
+            // 1 acre = 43,560 square feet
+            // Spacing = sqrt(43,560 / trees_per_acre)
+            const spacingInFeet = Math.sqrt(43560 / treesPerAcre);
+            DOMElements.treePlanting.treeSpacing.textContent = `Your density implies ~${spacingInFeet.toFixed(1)} feet between trees.`;
+        };
+
+        const updateTreePlantingResults = () => {
+            if (!appState.simulationResults || !appState.selectedNeighborhood) return;
+            
+            const treesPerAcre = parseFloat(DOMElements.treePlanting.treesPerAcre.value);
+            if (isNaN(treesPerAcre) || treesPerAcre <= 0) return;
+            
+            // Use 90th percentile scenario for remaining land
+            const remainingLand = appState.selectedNeighborhood.Vacant_Land_Acres_2023 - appState.simulationResults.percentile90;
+            const totalTrees = Math.max(0, remainingLand * treesPerAcre);
+            
+            // Calculate trees per new resident
+            const newResidents = (appState.simulationResults.params.maxGrowth / 100) * appState.selectedNeighborhood.Population_2023;
+            const treesPerPerson = newResidents > 0 ? totalTrees / newResidents : 0;
+            
+            // Update display
+            DOMElements.treePlanting.totalTrees.textContent = formatNumber(Math.round(totalTrees));
+            DOMElements.treePlanting.treesPerPerson.textContent = treesPerPerson.toFixed(1);
+            DOMElements.treePlanting.remainingLandForTrees.textContent = Math.round(remainingLand);
+            DOMElements.treePlanting.selectedTreeDensity.textContent = treesPerAcre;
+            DOMElements.treePlanting.totalTreesText.textContent = formatNumber(Math.round(totalTrees));
+        };
+
+        // --- UI UPDATE FUNCTIONS ---
+        const showLoading = (text = 'Running simulation...') => {
+            DOMElements.loading.text.textContent = text;
+            DOMElements.loading.overlay.classList.remove('hidden');
+            DOMElements.loading.overlay.classList.add('flex');
+        };
+        const hideLoading = () => {
+            DOMElements.loading.overlay.classList.add('hidden');
+            DOMElements.loading.overlay.classList.remove('flex');
+        };
+        
+        const renderNarrative = () => {
+            const neighborhood = appState.selectedNeighborhood;
+            const popChange = neighborhood.Population_2023 - neighborhood.Population_2018;
+            const percentChange = getPercentageChange(neighborhood.Population_2018, neighborhood.Population_2023);
+            const changeDirection = popChange >= 0 ? 'increased' : 'decreased';
+
+            DOMElements.narrative.title.textContent = `The Story of ${neighborhood.Neighborhood}`;
+            DOMElements.narrative.content.innerHTML = `
+                <p title="Source: NEOCANDO, 2018 & 2023 ACS 5-Year Estimates" class="cursor-help">Between 2018 and 2023, the population ${changeDirection} from ${formatNumber(neighborhood.Population_2018)} to ${formatNumber(neighborhood.Population_2023)}, a change of ${Math.abs(percentChange)}%.</p>
+                <p>As of 2023, the neighborhood has <span class="font-bold text-white">${formatNumber(neighborhood.Vacant_Land_Acres_2023)} acres</span> of vacant land.</p>
+                <p>Now, let's imagine some possible futures...</p>`;
+        };
+        
+        const updateContexts = () => {
+            const n = appState.selectedNeighborhood;
+            if (!n) return;
+
+            // Population context
+            const popPercentChange = getPercentageChange(n.Population_2018, n.Population_2023);
+            const popChangeDir = popPercentChange >= 0 ? 'grew' : 'shrank';
+            DOMElements.scenario.context.population.innerHTML = `<strong>💡 Historical Context (2018-2023):</strong> This neighborhood ${popChangeDir} by <strong>${Math.abs(popPercentChange)}%</strong>. For comparison: Ohio City (+1.6%), Buckeye-Shaker Square (+2%), University Circle (+5.5%).`;
+        };
+
+        const renderResults = () => {
+            const { simulationResults: results, selectedNeighborhood: neighborhood } = appState;
+            
+            // Create narrative summary with inputs and 90th percentile focus
+            const minGrowth = results.params.minGrowth;
+            const maxGrowth = results.params.maxGrowth;
+            const minHousehold = results.params.minHousehold;
+            const maxHousehold = results.params.maxHousehold;
+            const minDensity = results.params.minDensity;
+            const maxDensity = results.params.maxDensity;
+            const p90Acres = Math.round(results.percentile90);
+            const remainingAcres = Math.round(neighborhood.Vacant_Land_Acres_2023 - results.percentile90);
+            
+            DOMElements.results.bigPicture.innerHTML = `
+                <p>You set up a scenario where ${neighborhood.Neighborhood} could grow by ${minGrowth}% to ${maxGrowth}%, with households of ${minHousehold} to ${maxHousehold} people, built at a density of ${minDensity} to ${maxDensity} households per acre.</p>
+                <p>Currently, ${neighborhood.Neighborhood} has <span class="font-bold text-white">${formatNumber(neighborhood.Vacant_Land_Acres_2023)} acres</span> of vacant land.</p>
+                <p>In nine out of ten scenarios, we will need <span class="font-bold text-white">${p90Acres} acres </span> or less of vacant land to build housing on. That leaves at least <span class="font-bold text-white">${remainingAcres} acres</span> of vacant land for other uses.</p>
+            `;
+
+
+
+            // Example Scenario
+            const { growth_pct, household_size, density, acres_needed } = results.exampleScenario;
+            const newResidents = (growth_pct / 100) * neighborhood.Population_2023;
+            DOMElements.results.exampleContent.innerHTML = `
+                <p>If population grew by <strong>${growth_pct.toFixed(1)}%</strong> (${formatNumber(newResidents)} new residents), with households of <strong>${household_size.toFixed(1)}</strong> people and a density of <strong>${density.toFixed(1)} households/acre</strong>, it would require <strong>${acres_needed.toFixed(1)} acres</strong> of land.</p>
+                <div class="mt-4 pt-4 border-t border-slate-600 text-sm">
+                    <h5 class="font-semibold text-slate-100">How was this calculated?</h5>
+                    <p class="text-slate-400">
+                        (${formatNumber(newResidents)} new residents) &divide; 
+                        (${household_size.toFixed(2)} people/household) &divide; 
+                        (${density.toFixed(2)} households/acre) 
+                        = <strong>${acres_needed.toFixed(1)} acres needed</strong>.
+                    </p>
+                </div>
+            `;
+
+            renderChart();
+            DOMElements.results.section.classList.remove('hidden');
+            
+            // Show tree planting section and update calculations
+            DOMElements.treePlanting.section.classList.remove('hidden');
+            updateTreeSpacing();
+            updateTreePlantingResults();
+            
+            DOMElements.results.section.scrollIntoView({ behavior: 'smooth' });
+        };
+        
+        const renderChart = () => {
+            const { simulationResults: results, selectedNeighborhood: neighborhood } = appState;
+            const acresData = results.allResults.map(r => r.acres_needed);
+
+            const binCount = 25;
+            const min = Math.min(...acresData);
+            const max = Math.max(...acresData);
+            const binSize = (max - min) / binCount || 1;
+            
+            const bins = Array(binCount).fill(0);
+            const binLabels = [];
+            const backgroundColors = [];
+
+            for (let i = 0; i < binCount; i++) {
+                const binStart = min + i * binSize;
+                const binEnd = binStart + binSize;
+                binLabels.push(`${Math.round(binStart)}-${Math.round(binEnd)}`);
+                
+                acresData.forEach(value => {
+                    if (value >= binStart && (value < binEnd || (i === binCount - 1 && value <= binEnd))) {
+                        bins[i]++;
+                    }
+                });
+
+                if (binEnd > neighborhood.Vacant_Land_Acres_2023) {
+                    backgroundColors.push('rgba(239, 68, 68, 0.7)'); // red-500
+                } else if (binEnd > results.percentile90) {
+                    backgroundColors.push('rgba(245, 158, 11, 0.7)'); // amber-500
+                } else {
+                    backgroundColors.push('rgba(100, 116, 139, 0.7)'); // slate-500
+                }
+            }
+
+            if (appState.chartInstance) {
+                appState.chartInstance.destroy();
+            }
+
+            appState.chartInstance = new Chart(DOMElements.results.chartCanvas, {
+                type: 'bar',
+                data: {
+                    labels: binLabels,
+                    datasets: [{
+                        label: 'Number of Scenarios',
+                        data: bins,
+                        backgroundColor: backgroundColors,
+                        borderColor: backgroundColors.map(c => c.replace('0.7', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (context) => `${context[0].raw} scenarios`,
+                                label: (context) => `Required ${context.label} acres`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Acres of Land Needed' } },
+                        y: { title: { display: true, text: 'Number of Scenarios' }, beginAtZero: true }
+                    }
+                }
+            });
+        };
+        
+        const renderRealismTable = () => {
+            const tableBody = DOMElements.realismTableBody;
+            if (!tableBody) return;
+            
+            tableBody.innerHTML = ''; // Clear previous entries
+
+            REALISM_DATA.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-slate-200 last:border-b-0 even:bg-slate-50';
+
+                const cellName = document.createElement('td');
+                cellName.className = 'p-2';
+                cellName.textContent = item.name;
+                
+                const cellParcel = document.createElement('td');
+                cellParcel.className = `p-2 text-right font-mono ${item.parcelChange >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
+                cellParcel.textContent = item.parcelChange.toLocaleString();
+
+                const cellPop = document.createElement('td');
+                cellPop.className = `p-2 text-right font-mono ${item.popChange >= 0 ? 'text-emerald-600' : 'text-red-600'}`;
+                cellPop.textContent = item.popChange.toLocaleString();
+
+                row.appendChild(cellName);
+                row.appendChild(cellParcel);
+                row.appendChild(cellPop);
+                tableBody.appendChild(row);
+            });
+        };
+
+        // --- LOGIC FUNCTIONS ---
+        const validateInputs = () => {
+            let isValid = true;
+            const { minGrowth, maxGrowth, minHousehold, maxHousehold, minDensity, maxDensity } = DOMElements.scenario.inputs;
+            const errors = DOMElements.scenario.errors;
+
+            const validateRange = (minEl, maxEl, errorEl, name) => {
+                const min = parseFloat(minEl.value);
+                const max = parseFloat(maxEl.value);
+                if (isNaN(min) || isNaN(max) || min >= max) {
+                    errorEl.textContent = `Min ${name} must be less than max ${name}.`;
+                    isValid = false;
+                } else {
+                    errorEl.textContent = '';
+                }
+            };
+            
+            validateRange(minGrowth, maxGrowth, errors.growth, 'growth');
+            validateRange(minHousehold, maxHousehold, errors.household, 'people per household');
+            validateRange(minDensity, maxDensity, errors.density, 'density');
+
+            DOMElements.buttons.simulate.disabled = !isValid;
+        };
+        
+        const runSimulation = (params) => {
+            return new Promise((resolve) => {
+                const results = {
+                    allResults: [],
+                    exampleScenario: null,
+                    params
+                };
+
+                const SIMULATIONS = 10000;
+                const BATCH_SIZE = 500;
+                let completed = 0;
+                const randomExampleIndex = Math.floor(Math.random() * SIMULATIONS);
+
+                const runBatch = () => {
+                    const batchEnd = Math.min(completed + BATCH_SIZE, SIMULATIONS);
+                    for (let i = completed; i < batchEnd; i++) {
+                        const growth_pct = getRandomInRange(params.minGrowth, params.maxGrowth);
+                        const household_size = getRandomInRange(params.minHousehold, params.maxHousehold);
+                        const density = getRandomInRange(params.minDensity, params.maxDensity);
+
+                        const new_residents = (growth_pct / 100) * appState.selectedNeighborhood.Population_2023;
+                        const new_households = new_residents / household_size;
+                        const acres_needed = new_households / density;
+
+                        const scenarioResult = { growth_pct, household_size, density, acres_needed };
+                        results.allResults.push(scenarioResult);
+
+                        if (i === randomExampleIndex) {
+                            results.exampleScenario = scenarioResult;
+                        }
+                    }
+                    completed = batchEnd;
+
+                    if (completed < SIMULATIONS) {
+                        setTimeout(runBatch, 0); // Yield to main thread
+                    } else {
+                        // Final calculations
+                        results.allResults.sort((a, b) => a.acres_needed - b.acres_needed);
+                        results.average = results.allResults.reduce((sum, val) => sum + val.acres_needed, 0) / SIMULATIONS;
+                        results.percentile90 = results.allResults[Math.floor(SIMULATIONS * 0.9)].acres_needed;
+                        resolve(results);
+                    }
+                };
+                runBatch();
+            });
+        };
+        
+        const handleExport = () => {
+            const { simulationResults: results, selectedNeighborhood: n } = appState;
+            if (!results) return;
+
+            const csvHeader = ['Scenario ID', 'Growth Pct', 'People Per Household', 'Household Density (per acre)', 'Acres Needed'];
+            const scenarioRows = results.allResults.map((scenario, index) => [
+                index + 1,
+                scenario.growth_pct.toFixed(4),
+                scenario.household_size.toFixed(4),
+                scenario.density.toFixed(4),
+                scenario.acres_needed.toFixed(4)
+            ]);
+
+            const csvRows = [
+                ['Simulation Metadata'],
+                ['Neighborhood', n.Neighborhood],
+                ['Population (2023)', n.Population_2023],
+                ['Vacant Land (Acres, 2023)', n.Vacant_Land_Acres_2023],
+                [],
+                ['Input Parameters'],
+                ['Min Growth %', results.params.minGrowth],
+                ['Max Growth %', results.params.maxGrowth],
+                ['Min People Per Household', results.params.minHousehold],
+                ['Max People Per Household', results.params.maxHousehold],
+                ['Min Household Density', results.params.minDensity],
+                ['Max Household Density', results.params.maxDensity],
+                [],
+                ['Results Summary'],
+                ['Average Acres Needed', results.average.toFixed(2)],
+                ['90th Percentile Acres', results.percentile90.toFixed(2)],
+                [],
+                ['Full Simulation Data'],
+                csvHeader,
+                ...scenarioRows
+            ];
+            
+            const csvContent = "data:text/csv;charset=utf-8," + csvRows.map(e => e.join(",")).join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `${n.Neighborhood.replace(/\s+/g, '_')}_simulation.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+        
+        const handleDataDownload = () => {
+            const blob = new Blob([SOURCE_CSV_DATA], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "neocando_vacant_land_population_2018_2023.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        const resetUI = (fullReset = false, shouldScroll = false) => {
+            DOMElements.results.section.classList.add('hidden');
+            DOMElements.treePlanting.section.classList.add('hidden');
+            if (fullReset) {
+                appState.selectedNeighborhood = null;
+                appState.simulationResults = null;
+                DOMElements.select.value = '';
+                DOMElements.placeholder.classList.remove('hidden');
+                DOMElements.content.classList.add('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (shouldScroll) {
+                 DOMElements.scenario.section.scrollIntoView({ behavior: 'smooth' });
+            }
+        };
+
+        // --- EVENT HANDLERS ---
+        const onSelectNeighborhood = (e) => {
+            const name = e.target.value;
+            if (name) {
+                appState.selectedNeighborhood = NEIGHBORHOOD_DATA.find(n => n.Neighborhood === name);
+                DOMElements.placeholder.classList.add('hidden');
+                DOMElements.content.classList.remove('hidden');
+                DOMElements.scenario.name.textContent = name;
+                renderNarrative();
+                updateContexts();
+                validateInputs();
+                resetUI(false, false); // Don't scroll
+            } else {
+                resetUI(true);
+            }
+        };
+
+        const onSimulateClick = async () => {
+            validateInputs();
+            if (DOMElements.buttons.simulate.disabled) return;
+            
+            showLoading();
+            const params = {
+                minGrowth: parseFloat(DOMElements.scenario.inputs.minGrowth.value),
+                maxGrowth: parseFloat(DOMElements.scenario.inputs.maxGrowth.value),
+                minHousehold: parseFloat(DOMElements.scenario.inputs.minHousehold.value),
+                maxHousehold: parseFloat(DOMElements.scenario.inputs.maxHousehold.value),
+                minDensity: parseFloat(DOMElements.scenario.inputs.minDensity.value),
+                maxDensity: parseFloat(DOMElements.scenario.inputs.maxDensity.value),
+            };
+            appState.simulationResults = await runSimulation(params);
+            hideLoading();
+            renderResults();
+        };
+
+        // --- INITIALIZATION ---
+        const init = () => {
+            // Populate dropdown
+            NEIGHBORHOOD_DATA
+                .sort((a, b) => a.Neighborhood.localeCompare(b.Neighborhood))
+                .forEach(n => {
+                    const option = document.createElement('option');
+                    option.value = n.Neighborhood;
+                    option.textContent = n.Neighborhood;
+                    DOMElements.select.appendChild(option);
+                });
+            
+            renderRealismTable();
+
+            // Bind event listeners
+            DOMElements.select.addEventListener('change', onSelectNeighborhood);
+            DOMElements.buttons.simulate.addEventListener('click', onSimulateClick);
+            DOMElements.buttons.runAgain.addEventListener('click', () => resetUI(false, true)); // Scroll on run again
+            DOMElements.buttons.reset.addEventListener('click', () => resetUI(true));
+            DOMElements.buttons.export.addEventListener('click', handleExport);
+            DOMElements.buttons.downloadData.addEventListener('click', handleDataDownload);
+            
+            Object.values(DOMElements.scenario.inputs).forEach(input => {
+                input.addEventListener('input', () => {
+                    validateInputs();
+                    updateImpliedPeoplePerAcre();
+                });
+            });
+            
+            // Tree planting event listeners
+            DOMElements.treePlanting.treesPerAcre.addEventListener('input', () => {
+                updateTreeSpacing();
+                updateTreePlantingResults();
+            });
+            
+            // Initialize density helper
+            updateImpliedPeoplePerAcre();
+        };
+
+        init();
+    });
+    </script>
+</body>
+</html>
+
+
